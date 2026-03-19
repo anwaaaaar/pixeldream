@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="description" content="Transform any photo into a cinematic animation with AI. Free, instant, no account needed.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PixelDream">
+
+<!-- Open Graph (pour partage social) -->
+<meta property="og:title" content="PixelDream — AI Photo Animator">
+<meta property="og:description" content="Animate any photo with AI. Free forever.">
+<meta property="og:type" content="website">
+
+<title>PixelDream — AI Photo Animator</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --ink:     #0a0a0f;
+  --ink2:    #111118;
+  --surface: #16161f;
+  --sur2:    #1d1d2a;
+  --rim:     rgba(255,255,255,0.07);
+  --rim2:    rgba(255,255,255,0.13);
+  --gold:    #c9a84c;
+  --gold2:   #e8c96d;
+  --frost:   #eae8ff;
+  --muted:   rgba(234,232,255,0.38);
+  --muted2:  rgba(234,232,255,0.62);
+  --green:   #4ade80;
+  --r:       14px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;height:100%;}
+body{
+  background:var(--ink);color:var(--frost);
+  font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.6;
+  min-height:100%;overflow-x:hidden;
+  padding-top:var(--safe-top);
+  padding-bottom:var(--safe-bot);
+}
+
+/* ── Atmosphere ── */
+.orbs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.orb{position:absolute;border-radius:50%;filter:blur(110px);opacity:.16;animation:drift 20s ease-in-out infinite alternate;}
+.o1{width:650px;height:650px;background:#3b1f8c;top:-220px;left:-180px;animation-delay:0s;}
+.o2{width:520px;height:520px;background:#1a4a6b;top:45%;right:-220px;animation-delay:-7s;}
+.o3{width:440px;height:440px;background:#6b3a1a;bottom:-120px;left:32%;animation-delay:-14s;}
+@keyframes drift{from{transform:translate(0,0) scale(1);}to{transform:translate(50px,35px) scale(1.1);}}
+
+.grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.022;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+.page{position:relative;z-index:2;}
+
+/* ── Nav ── */
+nav{
+  position:sticky;top:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 28px;
+  background:rgba(10,10,15,.78);
+  backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  border-bottom:1px solid var(--rim);
+}
+.logo{display:flex;align-items:center;gap:9px;font-family:'Instrument Serif',serif;font-size:1.35rem;}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:glow 2.5s ease-in-out infinite;}
+@keyframes glow{0%,100%{box-shadow:0 0 8px var(--gold);}50%{box-shadow:0 0 20px var(--gold2);}}
+
+.nav-right{display:flex;align-items:center;gap:10px;}
+.pill{font-size:.68rem;font-weight:500;letter-spacing:.07em;color:var(--gold2);
+  background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.25);
+  padding:5px 13px;border-radius:100px;}
+.install-btn{
+  display:none;
+  font-size:.75rem;font-weight:600;font-family:'DM Sans',sans-serif;
+  color:#1a1208;background:linear-gradient(135deg,var(--gold),var(--gold2));
+  border:none;padding:7px 16px;border-radius:100px;cursor:pointer;
+  transition:all .2s;white-space:nowrap;
+}
+.install-btn:hover{transform:scale(1.04);}
+.install-btn.visible{display:flex;align-items:center;gap:6px;}
+
+/* ── Hero ── */
+.hero{text-align:center;padding:72px 20px 56px;max-width:700px;margin:0 auto;}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:.7rem;font-weight:500;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:24px;
+  opacity:0;animation:up .8s .1s ease forwards;
+}
+.hero h1{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(2.6rem,7vw,4.8rem);line-height:1.04;letter-spacing:-.02em;
+  margin-bottom:20px;
+  opacity:0;animation:up .9s .25s ease forwards;
+}
+.hero h1 em{
+  font-style:italic;
+  background:linear-gradient(135deg,var(--gold) 0%,var(--gold2) 55%,#f0d890 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero p{font-size:1rem;color:var(--muted2);max-width:460px;margin:0 auto 36px;
+  opacity:0;animation:up .9s .4s ease forwards;}
+
+.cta-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;
+  opacity:0;animation:up .8s .55s ease forwards;}
+.btn-pri{
+  display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:#1a1208;font-family:'DM Sans',sans-serif;font-weight:700;font-size:.88rem;
+  padding:13px 26px;border-radius:100px;border:none;cursor:pointer;
+  box-shadow:0 8px 30px rgba(201,168,76,.3);transition:all .22s;text-decoration:none;
+}
+.btn-pri:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(201,168,76,.42);}
+.btn-sec{
+  display:inline-flex;align-items:center;gap:7px;
+  background:transparent;color:var(--muted2);
+  font-family:'DM Sans',sans-serif;font-weight:500;font-size:.88rem;
+  padding:13px 22px;border-radius:100px;border:1px solid var(--rim2);cursor:pointer;
+  transition:all .2s;
+}
+.btn-sec:hover{background:var(--rim);color:var(--frost);}
+
+@keyframes up{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── Stats ── */
+.stats{
+  display:flex;justify-content:center;
+  border-top:1px solid var(--rim);border-bottom:1px solid var(--rim);
+  margin:0 0 60px;
+  opacity:0;animation:up .8s .7s ease forwards;
+}
+.stat{flex:1;max-width:200px;padding:22px 20px;text-align:center;border-right:1px solid var(--rim);}
+.stat:last-child{border-right:none;}
+.stat-n{font-family:'Instrument Serif',serif;font-size:1.9rem;color:var(--gold2);display:block;line-height:1;margin-bottom:3px;}
+.stat-l{font-size:.68rem;color:var(--muted);letter-spacing:.05em;}
+
+/* ── App wrapper ── */
+.app{max-width:1040px;margin:0 auto;padding:0 20px 80px;}
+
+/* ── Panel base ── */
+.panel{
+  background:var(--surface);border:1px solid var(--rim);
+  border-radius:var(--r);overflow:hidden;margin-bottom:16px;
+  opacity:0;animation:up .7s ease forwards;
+}
+.panel:nth-child(1){animation-delay:.75s;}
+.panel:nth-child(2){animation-delay:.9s;}
+.panel:nth-child(3){animation-delay:1.05s;}
+
+/* ── Source tabs ── */
+.tabs-bar{display:flex;border-bottom:1px solid var(--rim);}
+.tab-btn{
+  flex:1;padding:15px 20px;background:transparent;border:none;
+  color:var(--muted);font-family:'DM Sans',sans-serif;font-size:.8rem;font-weight:500;
+  cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px;
+  border-right:1px solid var(--rim);position:relative;
+}
+.tab-btn:last-child{border-right:none;}
+.tab-btn.on{color:var(--frost);background:var(--sur2);}
+.tab-btn.on::after{
+  content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--gold),var(--gold2));
+}
+.tab-body{padding:22px;}
+.tab-pane{display:none;}
+.tab-pane.on{display:block;}
+
+/* ── UPLOAD DROP ZONE ── */
+.drop-zone{
+  border:2px dashed var(--rim2);border-radius:12px;
+  padding:44px 24px;text-align:center;cursor:pointer;
+  transition:all .25s;background:var(--ink2);position:relative;
+  overflow:hidden;
+}
+.drop-zone.drag{border-color:var(--gold);background:rgba(201,168,76,.05);}
+.drop-zone:hover{border-color:rgba(201,168,76,.4);}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0;}
+.dz-icon{font-size:2.6rem;display:block;margin-bottom:14px;animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-7px);}}
+.dz-title{font-size:.95rem;font-weight:600;margin-bottom:6px;}
+.dz-sub{font-size:.75rem;color:var(--muted);}
+.dz-btn{
+  display:inline-block;margin-top:18px;
+  padding:10px 22px;border-radius:100px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:#1a1208;font-weight:600;font-size:.8rem;font-family:'DM Sans',sans-serif;
+  border:none;cursor:pointer;transition:all .2s;pointer-events:none;
+}
+
+.preview-strip{
+  display:none;align-items:center;gap:14px;padding:14px;
+  background:var(--ink2);border-radius:10px;border:1px solid var(--rim2);
+}
+.preview-strip.show{display:flex;}
+.preview-thumb{width:64px;height:64px;border-radius:8px;object-fit:cover;flex-shrink:0;border:2px solid var(--gold);}
+.preview-info{flex:1;min-width:0;}
+.preview-name{font-size:.8rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.preview-size{font-size:.7rem;color:var(--muted);margin-top:2px;}
+.preview-change{
+  padding:7px 14px;background:transparent;border:1px solid var(--rim2);border-radius:8px;
+  color:var(--muted2);font-family:'DM Sans',sans-serif;font-size:.72rem;cursor:pointer;
+  transition:all .18s;white-space:nowrap;
+}
+.preview-change:hover{border-color:var(--gold);color:var(--gold2);}
+
+/* ── Unsplash / URL tab ── */
+.url-row{display:flex;gap:10px;}
+.url-row input{
+  flex:1;background:var(--ink2);border:1px solid var(--rim2);border-radius:10px;
+  padding:12px 16px;color:var(--frost);font-family:'DM Sans',sans-serif;font-size:.84rem;
+  outline:none;transition:border-color .2s,box-shadow .2s;
+}
+.url-row input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.12);}
+.url-row input::placeholder{color:var(--muted);}
+.url-go{
+  background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1208;
+  font-family:'DM Sans',sans-serif;font-weight:600;font-size:.82rem;
+  padding:12px 20px;border:none;border-radius:10px;cursor:pointer;
+  white-space:nowrap;transition:all .2s;
+}
+.url-go:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(201,168,76,.35);}
+.quick-demos{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.ql{font-size:.7rem;color:var(--muted);}
+.qd{
+  font-size:.72rem;color:var(--gold);cursor:pointer;
+  border:1px solid rgba(201,168,76,.2);padding:4px 11px;border-radius:100px;
+  background:rgba(201,168,76,.05);transition:all .18s;
+}
+.qd:hover{background:rgba(201,168,76,.12);border-color:var(--gold);}
+
+/* ── Sample grid ── */
+.sample-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;}
+.sc{
+  position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;
+  cursor:pointer;border:2px solid transparent;transition:all .22s;
+}
+.sc img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s;}
+.sc:hover img{transform:scale(1.07);}
+.sc:hover{border-color:rgba(201,168,76,.5);}
+.sc.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 6px 20px rgba(201,168,76,.25);}
+.sc-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(0,0,0,.65) 0%,transparent 55%);
+  display:flex;align-items:flex-end;padding:8px;
+}
+.sc-name{font-size:.65rem;font-weight:500;letter-spacing:.04em;color:rgba(255,255,255,.9);}
+.sc-tick{
+  position:absolute;top:7px;right:7px;width:20px;height:20px;
+  background:var(--gold);border-radius:50%;display:none;
+  align-items:center;justify-content:center;font-size:.6rem;color:#1a1208;
+}
+.sc.on .sc-tick{display:flex;}
+
+/* ── Styles panel ── */
+.panel-title{
+  padding:18px 22px;border-bottom:1px solid var(--rim);
+  font-size:.7rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+}
+.style-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:18px;}
+.st{
+  padding:14px 10px;background:var(--ink2);border:1px solid var(--rim);
+  border-radius:10px;cursor:pointer;text-align:center;transition:all .2s;position:relative;overflow:hidden;
+}
+.st::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(201,168,76,.09),transparent);opacity:0;transition:opacity .2s;}
+.st:hover::before,.st.on::before{opacity:1;}
+.st:hover{border-color:rgba(201,168,76,.35);transform:translateY(-2px);}
+.st.on{border-color:var(--gold);background:rgba(201,168,76,.05);box-shadow:0 0 0 1px rgba(201,168,76,.25);}
+.st-icon{font-size:1.55rem;display:block;margin-bottom:7px;line-height:1;}
+.st-name{font-size:.71rem;font-weight:600;}
+.st-sub{font-size:.59rem;color:var(--muted);margin-top:3px;line-height:1.3;}
+
+/* ── Prompt bar ── */
+.prompt-bar{display:flex;align-items:flex-end;}
+.prompt-bar textarea{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--frost);font-family:'DM Sans',sans-serif;font-size:.86rem;
+  padding:20px;resize:none;min-height:70px;line-height:1.6;
+}
+.prompt-bar textarea::placeholder{color:var(--muted);}
+.go-btn{
+  margin:12px;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:#1a1208;font-family:'DM Sans',sans-serif;font-weight:700;font-size:.86rem;
+  padding:13px 26px;border:none;border-radius:10px;cursor:pointer;
+  white-space:nowrap;transition:all .22s;display:flex;align-items:center;gap:8px;
+  box-shadow:0 4px 18px rgba(201,168,76,.25);
+}
+.go-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(201,168,76,.42);}
+.go-btn:disabled{opacity:.38;cursor:not-allowed;transform:none;box-shadow:none;}
+.spin{width:15px;height:15px;border:2px solid rgba(26,18,8,.3);border-top-color:#1a1208;border-radius:50%;animation:spin .7s linear infinite;display:none;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.go-btn.busy .spin{display:block;}
+.go-btn.busy .go-label{display:none;}
+
+/* ── Result panel ── */
+.result-panel{
+  background:var(--surface);border:1px solid var(--rim);border-radius:var(--r);overflow:hidden;
+  display:none;margin-top:16px;
+}
+.result-panel.show{display:block;animation:up .5s ease;}
+.rp-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;border-bottom:1px solid var(--rim);
+}
+.live-badge{display:flex;align-items:center;gap:8px;font-size:.72rem;font-weight:500;color:var(--gold2);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:glow 1.5s ease-in-out infinite;}
+.rp-actions{display:flex;gap:8px;}
+.act{
+  padding:7px 14px;background:var(--ink2);border:1px solid var(--rim2);border-radius:8px;
+  color:var(--muted2);font-family:'DM Sans',sans-serif;font-size:.72rem;cursor:pointer;transition:all .18s;
+}
+.act:hover{border-color:var(--gold);color:var(--gold2);}
+.views{display:grid;grid-template-columns:1fr 1fr;}
+@media(max-width:560px){.views{grid-template-columns:1fr;}}
+.view{position:relative;}
+.view+.view{border-left:1px solid var(--rim);}
+.v-label{
+  position:absolute;top:10px;left:10px;z-index:10;
+  font-size:.64rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(8px);border:1px solid var(--rim2);
+  padding:4px 10px;border-radius:100px;color:var(--muted2);
+}
+.frame{
+  aspect-ratio:4/3;background:var(--ink);overflow:hidden;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.frame img{width:100%;height:100%;object-fit:cover;}
+.empty-ph{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);}
+.empty-ph .ei{font-size:2.2rem;opacity:.25;}
+.empty-ph p{font-size:.72rem;}
+
+/* scan loader */
+.scan-bar{
+  position:absolute;inset:0;z-index:8;pointer-events:none;
+  background:linear-gradient(180deg,transparent 35%,rgba(201,168,76,.14) 50%,transparent 65%);
+  animation:scanMove 1.3s linear infinite;display:none;
+}
+.scanning .scan-bar{display:block;}
+@keyframes scanMove{from{transform:translateY(-100%);}to{transform:translateY(100%);}}
+
+/* AI caption */
+.ai-row{padding:18px 20px;border-top:1px solid var(--rim);display:flex;gap:12px;align-items:flex-start;}
+.ai-badge{
+  width:32px;height:32px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:.9rem;color:#1a1208;
+}
+.ai-txt{font-size:.8rem;line-height:1.7;color:var(--muted2);}
+.ai-txt strong{color:var(--gold2);font-weight:500;}
+
+/* ── CSS animation effects ── */
+.fx-cinematic img{animation:cz 10s ease-in-out infinite alternate;}
+@keyframes cz{from{transform:scale(1);}to{transform:scale(1.07);}}
+.fx-cinematic::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(0,0,0,.45) 0%,transparent 28%,transparent 72%,rgba(0,0,0,.45) 100%);
+  animation:cp 5s ease-in-out infinite alternate;}
+@keyframes cp{from{opacity:.7;}to{opacity:1;}}
+
+.fx-dreamy img{animation:dr 6s ease-in-out infinite;}
+@keyframes dr{
+  0%,100%{transform:scale(1);filter:brightness(1.05) saturate(1.2) blur(0px);}
+  50%{transform:scale(1.05);filter:brightness(1.2) saturate(1.6) blur(.8px);}
+}
+
+.fx-neon::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,rgba(100,60,220,.42),transparent 65%);
+  mix-blend-mode:screen;animation:np 2.5s ease-in-out infinite alternate;}
+@keyframes np{from{transform:scale(.86);opacity:.5;}to{transform:scale(1.14);opacity:1;}}
+
+.fx-glitch img{animation:gl 4s steps(1) infinite;}
+@keyframes gl{
+  0%,84%,100%{transform:none;filter:none;}
+  86%{transform:translate(-5px,0);filter:hue-rotate(90deg) brightness(1.3);}
+  88%{transform:translate(5px,2px);filter:saturate(3) hue-rotate(-80deg);}
+  90%{transform:translate(-3px,-1px);filter:brightness(1.7) contrast(1.3);}
+  92%{transform:translate(3px,0);filter:hue-rotate(180deg) saturate(2);}
+}
+
+.fx-film::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.045) 2px,rgba(0,0,0,.045) 4px);
+  animation:fs 7s linear infinite;}
+@keyframes fs{from{background-position:0 0;}to{background-position:0 100px;}}
+.fx-film img{filter:sepia(.3) contrast(1.08);}
+
+.fx-vhs img{animation:vh 5s steps(2) infinite;}
+@keyframes vh{
+  0%,80%,100%{transform:none;filter:none;}
+  82%{clip-path:polygon(0 22%,100% 24%,100% 26%,0 24%);transform:translateX(-6px);filter:brightness(1.5);}
+  84%{clip-path:polygon(0 62%,100% 60%,100% 64%,0 62%);transform:translateX(6px);filter:saturate(3);}
+  86%{clip-path:none;transform:none;filter:contrast(1.2);}
+}
+
+.fx-kenburns img{animation:kb 10s ease-in-out infinite alternate;}
+@keyframes kb{from{transform:scale(1) translate(0,0);}to{transform:scale(1.16) translate(-2%,-2%);}}
+
+.fx-tilt img{animation:tl 7s ease-in-out infinite alternate;}
+@keyframes tl{
+  from{transform:scale(1.08) rotate(-.5deg) translateX(-1%);}
+  to{transform:scale(1.08) rotate(.5deg) translateX(1%);}
+}
+
+/* ── Features ── */
+.features{max-width:1040px;margin:0 auto;padding:0 20px 90px;}
+.f-eyebrow{text-align:center;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:14px;}
+.f-title{text-align:center;font-family:'Instrument Serif',serif;font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.15;margin-bottom:48px;}
+.f-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:14px;}
+.fc{
+  background:var(--surface);border:1px solid var(--rim);border-radius:var(--r);
+  padding:26px;transition:border-color .2s,transform .2s;
+}
+.fc:hover{border-color:rgba(201,168,76,.3);transform:translateY(-3px);}
+.fc-icon{
+  width:42px;height:42px;
+  background:linear-gradient(135deg,rgba(201,168,76,.15),rgba(201,168,76,.04));
+  border:1px solid rgba(201,168,76,.2);border-radius:11px;
+  display:flex;align-items:center;justify-content:center;font-size:1.15rem;margin-bottom:14px;
+}
+.fc-name{font-size:.92rem;font-weight:600;margin-bottom:7px;}
+.fc-desc{font-size:.79rem;color:var(--muted2);line-height:1.65;}
+
+/* ── Guide section ── */
+.guide{max-width:1040px;margin:0 auto;padding:0 20px 90px;}
+.g-title{text-align:center;font-family:'Instrument Serif',serif;font-size:clamp(1.6rem,3.5vw,2.4rem);margin-bottom:40px;}
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;}
+.step{background:var(--surface);border:1px solid var(--rim);border-radius:var(--r);padding:24px;position:relative;}
+.step-n{
+  width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:#1a1208;font-weight:700;font-size:.8rem;
+  display:flex;align-items:center;justify-content:center;margin-bottom:14px;
+}
+.step-title{font-size:.88rem;font-weight:600;margin-bottom:8px;}
+.step-desc{font-size:.77rem;color:var(--muted2);line-height:1.6;}
+
+/* ── Deploy guide ── */
+.deploy{max-width:1040px;margin:0 auto;padding:0 20px 90px;}
+.deploy-title{text-align:center;font-family:'Instrument Serif',serif;font-size:clamp(1.6rem,3.5vw,2.4rem);margin-bottom:16px;}
+.deploy-sub{text-align:center;font-size:.85rem;color:var(--muted2);margin-bottom:40px;}
+.deploy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+.dc{background:var(--surface);border:1px solid var(--rim);border-radius:var(--r);padding:24px;}
+.dc-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.dc-logo{font-size:1.4rem;}
+.dc-name{font-size:.92rem;font-weight:600;}
+.dc-free{font-size:.65rem;color:var(--green);background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.2);padding:2px 8px;border-radius:100px;}
+.dc ol{padding-left:18px;}
+.dc li{font-size:.78rem;color:var(--muted2);line-height:1.7;margin-bottom:4px;}
+.dc li strong{color:var(--frost);}
+.dc-link{
+  display:inline-flex;align-items:center;gap:6px;margin-top:14px;
+  font-size:.75rem;font-weight:600;color:var(--gold);
+  border:1px solid rgba(201,168,76,.25);padding:7px 14px;border-radius:8px;
+  background:rgba(201,168,76,.05);cursor:pointer;transition:all .18s;
+  text-decoration:none;
+}
+.dc-link:hover{background:rgba(201,168,76,.12);}
+
+/* ── Footer ── */
+footer{
+  border-top:1px solid var(--rim);padding:28px 28px calc(28px + var(--safe-bot));
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;
+}
+.f-logo{font-family:'Instrument Serif',serif;font-size:1.1rem;color:var(--muted2);}
+.f-note{font-size:.7rem;color:var(--muted);}
+
+/* ── Toast ── */
+.toast{
+  position:fixed;bottom:calc(24px + var(--safe-bot));right:24px;z-index:999;
+  background:var(--sur2);border:1px solid rgba(201,168,76,.35);border-radius:12px;
+  padding:12px 18px;font-size:.78rem;
+  transform:translateY(80px);opacity:0;
+  transition:all .35s cubic-bezier(.34,1.56,.64,1);
+  box-shadow:0 16px 40px rgba(0,0,0,.55);backdrop-filter:blur(14px);
+}
+.toast.show{transform:translateY(0);opacity:1;}
+
+/* Mobile tweaks */
+@media(max-width:640px){
+  nav{padding:14px 18px;}
+  .stats{flex-wrap:wrap;}
+  .stat{min-width:50%;border-right:none;border-bottom:1px solid var(--rim);}
+  .go-btn{padding:11px 18px;font-size:.8rem;}
+  footer{flex-direction:column;padding:22px 18px;}
+}
+</style>
+</head>
+<body>
+<div class="orbs"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div class="grain"></div>
+
+<div class="page">
+<!-- Nav -->
+<nav>
+  <div class="logo"><div class="logo-dot"></div>PixelDream</div>
+  <div class="nav-right">
+    <div class="pill">✦ Free AI</div>
+    <button class="install-btn" id="installBtn">⬇ Install App</button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="eyebrow">✦ <span style="opacity:.5">Powered by</span> Artificial Intelligence</div>
+  <h1>Make your photos<br><em>come alive</em></h1>
+  <p>Transform any still image into a cinematic, living animation — in seconds. Upload from your device or browse thousands of free photos.</p>
+  <div class="cta-row">
+    <button class="btn-pri" onclick="scrollToApp()">Start Animating →</button>
+    <button class="btn-sec" id="installBtn2" style="display:none">⬇ Install on Phone</button>
+  </div>
+</section>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat"><span class="stat-n">8</span><span class="stat-l">Styles</span></div>
+  <div class="stat"><span class="stat-n">100%</span><span class="stat-l">Free</span></div>
+  <div class="stat"><span class="stat-n">📱</span><span class="stat-l">Installable</span></div>
+  <div class="stat"><span class="stat-n">AI</span><span class="stat-l">Powered</span></div>
+</div>
+
+<!-- App -->
+<section class="app" id="appSection">
+
+  <!-- Source Panel -->
+  <div class="panel">
+    <div class="tabs-bar">
+      <button class="tab-btn on" onclick="switchTab('upload')">📤 &nbsp;Upload Photo</button>
+      <button class="tab-btn" onclick="switchTab('url')">🔗 &nbsp;Image URL</button>
+      <button class="tab-btn" onclick="switchTab('samples')">🖼️ &nbsp;Browse Samples</button>
+    </div>
+    <div class="tab-body">
+
+      <!-- UPLOAD tab -->
+      <div class="tab-pane on" id="tab-upload">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept="image/*" onchange="handleFileInput(this)">
+          <span class="dz-icon">🖼️</span>
+          <div class="dz-title">Drop your photo here</div>
+          <div class="dz-sub">PNG, JPG, WEBP, GIF · Max 20 MB</div>
+          <div class="dz-btn">Choose from device</div>
+        </div>
+        <div class="preview-strip" id="previewStrip">
+          <img class="preview-thumb" id="previewThumb" src="" alt="">
+          <div class="preview-info">
+            <div class="preview-name" id="previewName">photo.jpg</div>
+            <div class="preview-size" id="previewSize">2.4 MB</div>
+          </div>
+          <button class="preview-change" onclick="changeFile()">Change</button>
+        </div>
+      </div>
+
+      <!-- URL tab -->
+      <div class="tab-pane" id="tab-url">
+        <div class="url-row">
+          <input type="text" id="urlInput" placeholder="Paste any direct image URL…">
+          <button class="url-go" onclick="loadFromUrl()">Load</button>
+        </div>
+        <div class="quick-demos">
+          <span class="ql">Quick:</span>
+          <span class="qd" onclick="fillDemo('https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=900')">🏔 Mountains</span>
+          <span class="qd" onclick="fillDemo('https://images.unsplash.com/photo-1444084316824-dc26d6657664?w=900')">🌆 City Night</span>
+          <span class="qd" onclick="fillDemo('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900')">✨ Starry Sky</span>
+          <span class="qd" onclick="fillDemo('https://images.unsplash.com/photo-1499346030926-9a72daac6c63?w=900')">🌊 Waves</span>
+        </div>
+      </div>
+
+      <!-- Samples tab -->
+      <div class="tab-pane" id="tab-samples">
+        <div class="sample-grid" id="sampleGrid"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Styles Panel -->
+  <div class="panel">
+    <div class="panel-title">Animation Style</div>
+    <div class="style-grid">
+      <div class="st on" data-style="cinematic" onclick="selStyle(this)">
+        <span class="st-icon">🎬</span><div class="st-name">Cinematic</div><div class="st-sub">Slow zoom & depth</div>
+      </div>
+      <div class="st" data-style="dreamy" onclick="selStyle(this)">
+        <span class="st-icon">🌙</span><div class="st-name">Dreamy</div><div class="st-sub">Glow & float</div>
+      </div>
+      <div class="st" data-style="neon" onclick="selStyle(this)">
+        <span class="st-icon">⚡</span><div class="st-name">Neon Pulse</div><div class="st-sub">Electric aura</div>
+      </div>
+      <div class="st" data-style="glitch" onclick="selStyle(this)">
+        <span class="st-icon">👾</span><div class="st-name">Glitch</div><div class="st-sub">Cyber distortion</div>
+      </div>
+      <div class="st" data-style="film" onclick="selStyle(this)">
+        <span class="st-icon">📽️</span><div class="st-name">Film Grain</div><div class="st-sub">Vintage scanlines</div>
+      </div>
+      <div class="st" data-style="vhs" onclick="selStyle(this)">
+        <span class="st-icon">📼</span><div class="st-name">VHS Rewind</div><div class="st-sub">Tape glitch</div>
+      </div>
+      <div class="st" data-style="kenburns" onclick="selStyle(this)">
+        <span class="st-icon">🔭</span><div class="st-name">Ken Burns</div><div class="st-sub">Documentary zoom</div>
+      </div>
+      <div class="st" data-style="tilt" onclick="selStyle(this)">
+        <span class="st-icon">🎞️</span><div class="st-name">Tilt Shift</div><div class="st-sub">Parallax drift</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prompt Panel -->
+  <div class="panel">
+    <div class="prompt-bar">
+      <textarea id="promptInput" placeholder="Describe the mood — e.g. golden hour light, stormy clouds, underwater shimmer…"></textarea>
+      <button class="go-btn" id="goBtn" onclick="generate()">
+        <span class="spin"></span>
+        <span class="go-label">✦ &nbsp;Animate</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-panel" id="resultPanel">
+    <div class="rp-head">
+      <div class="live-badge"><div class="live-dot"></div> Live Preview</div>
+      <div class="rp-actions">
+        <button class="act" onclick="cycleStyle()">⟳ Cycle</button>
+        <button class="act" onclick="downloadPhoto()">↓ Save</button>
+        <button class="act" onclick="sharePhoto()">↗ Share</button>
+      </div>
+    </div>
+    <div class="views">
+      <div class="view">
+        <div class="v-label">Original</div>
+        <div class="frame" id="origFrame"><div class="empty-ph"><span class="ei">🖼️</span><p>Original</p></div></div>
+      </div>
+      <div class="view">
+        <div class="v-label">Animated</div>
+        <div class="frame" id="animFrame">
+          <div class="scan-bar"></div>
+          <div class="empty-ph"><span class="ei">✨</span><p>Animated</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="ai-row">
+      <div class="ai-badge">✦</div>
+      <div class="ai-txt" id="aiTxt"><strong>AI Analysis</strong> — animate a photo to see the description.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="features">
+  <div class="f-eyebrow">Why PixelDream</div>
+  <h2 class="f-title">Everything you need to animate any photo</h2>
+  <div class="f-grid">
+    <div class="fc"><div class="fc-icon">📤</div><div class="fc-name">Real Device Upload</div><div class="fc-desc">Upload directly from your phone gallery or computer. Your photos are processed locally — nothing is sent to any server.</div></div>
+    <div class="fc"><div class="fc-icon">🔒</div><div class="fc-name">100% Private</div><div class="fc-desc">All animation effects run in your browser using CSS & JavaScript. Your images never leave your device.</div></div>
+    <div class="fc"><div class="fc-icon">📱</div><div class="fc-name">Install as App</div><div class="fc-desc">Add to your home screen on Android or iOS. Works offline. No Play Store account needed to install.</div></div>
+    <div class="fc"><div class="fc-icon">⚡</div><div class="fc-name">Instant Results</div><div class="fc-desc">No rendering queues. Effects are applied in real time — switch between 8 styles with one tap.</div></div>
+    <div class="fc"><div class="fc-icon">🤖</div><div class="fc-name">AI Descriptions</div><div class="fc-desc">Claude AI generates vivid descriptions of your animated photo based on the style and your mood prompt.</div></div>
+    <div class="fc"><div class="fc-icon">💸</div><div class="fc-name">Completely Free</div><div class="fc-desc">No subscription, no watermark, no credit system. PixelDream is free forever — for everyone.</div></div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="guide">
+  <h2 class="g-title">How it works</h2>
+  <div class="steps">
+    <div class="step"><div class="step-n">1</div><div class="step-title">Upload or pick a photo</div><div class="step-desc">Upload from your phone gallery, drag & drop a file, paste an image URL, or choose from our sample library.</div></div>
+    <div class="step"><div class="step-n">2</div><div class="step-title">Choose an animation style</div><div class="step-desc">Pick from 8 cinematic effects — Cinematic, Dreamy, Neon, Glitch, Film Grain, VHS, Ken Burns or Tilt Shift.</div></div>
+    <div class="step"><div class="step-n">3</div><div class="step-title">Describe the mood (optional)</div><div class="step-desc">Type a short description like "stormy sky" or "golden hour" to guide the AI caption generation.</div></div>
+    <div class="step"><div class="step-n">4</div><div class="step-title">Animate & share</div><div class="step-desc">Hit Animate — see the live side-by-side preview, save the frame, or share directly from your phone.</div></div>
+  </div>
+</section>
+
+<!-- Deploy guide -->
+<section class="deploy">
+  <h2 class="deploy-title">Put it on Google & Play Store</h2>
+  <p class="deploy-sub">Deploy this file for free in minutes — no coding needed</p>
+  <div class="deploy-grid">
+
+    <div class="dc">
+      <div class="dc-head"><div class="dc-logo">🌐</div><div><div class="dc-name">Netlify</div><div class="dc-free">Free</div></div></div>
+      <ol>
+        <li>Go to <strong>netlify.com</strong> → Sign up free</li>
+        <li>Drag & drop this <strong>index.html</strong> file onto the dashboard</li>
+        <li>Your site is live in <strong>30 seconds</strong></li>
+        <li>Get a free <strong>.netlify.app</strong> domain instantly</li>
+        <li>Add a custom domain anytime</li>
+      </ol>
+      <a href="https://netlify.com" target="_blank" class="dc-link">Go to Netlify →</a>
+    </div>
+
+    <div class="dc">
+      <div class="dc-head"><div class="dc-logo">▲</div><div><div class="dc-name">Vercel</div><div class="dc-free">Free</div></div></div>
+      <ol>
+        <li>Go to <strong>vercel.com</strong> → Sign up free</li>
+        <li>Upload the <strong>index.html</strong> file or connect GitHub</li>
+        <li>Auto-deployed with HTTPS & CDN</li>
+        <li>Free <strong>.vercel.app</strong> domain</li>
+        <li>Perfect for sharing on Google</li>
+      </ol>
+      <a href="https://vercel.com" target="_blank" class="dc-link">Go to Vercel →</a>
+    </div>
+
+    <div class="dc">
+      <div class="dc-head"><div class="dc-logo">📱</div><div><div class="dc-name">Play Store (PWA)</div><div class="dc-free">Free via PWABuilder</div></div></div>
+      <ol>
+        <li>Deploy on Netlify first (step above)</li>
+        <li>Go to <strong>pwabuilder.com</strong></li>
+        <li>Enter your Netlify URL → Generate</li>
+        <li>Download the <strong>Android APK</strong></li>
+        <li>Upload to <strong>Google Play Console</strong> ($25 one-time)</li>
+      </ol>
+      <a href="https://pwabuilder.com" target="_blank" class="dc-link">Go to PWABuilder →</a>
+    </div>
+
+    <div class="dc">
+      <div class="dc-head"><div class="dc-logo">🍎</div><div><div class="dc-name">iOS / iPhone</div><div class="dc-free">No App Store needed</div></div></div>
+      <ol>
+        <li>Open the website in <strong>Safari</strong></li>
+        <li>Tap the <strong>Share</strong> button (box with arrow)</li>
+        <li>Tap <strong>"Add to Home Screen"</strong></li>
+        <li>App icon appears on home screen</li>
+        <li>Works offline — no App Store account!</li>
+      </ol>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <div class="f-logo">PixelDream</div>
+  <div class="f-note">Free forever · No server uploads · PWA installable · Made with AI</div>
+</footer>
+</div><!-- end .page -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── PWA install prompt ──
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('installBtn').classList.add('visible');
+  document.getElementById('installBtn2').style.display = 'inline-flex';
+});
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('installBtn').classList.remove('visible');
+  });
+}
+document.getElementById('installBtn').onclick = installApp;
+document.getElementById('installBtn2').onclick = installApp;
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ── State ──
+let currentSrc = null;   // URL string or object URL
+let currentObjectUrl = null;
+let selectedStyle = 'cinematic';
+const styleKeys = ['cinematic','dreamy','neon','glitch','film','vhs','kenburns','tilt'];
+let styleIdx = 0;
+
+const styleDescs = {
+  cinematic: 'Slow cinematic lens breathing with letterbox shadows — like a Hollywood wide-shot coming alive.',
+  dreamy: 'Ethereal luminance bloom with saturation pulses, like a cherished memory dissolving into light.',
+  neon: 'Electric violet aura radiating in screen blend mode — vivid pulsing chromatic energy.',
+  glitch: 'Controlled digital corruption: slice displacements, hue-rotation artifacts, contrast spikes.',
+  film: 'Scrolling CRT scanlines with sepia undertones — analog film projection aesthetic.',
+  vhs: 'Tape-head tracking errors with color spikes — classic 80s VHS cassette playback.',
+  kenburns: 'Slow documentary zoom and drift across the photo — the Ken Burns documentary effect.',
+  tilt: 'Parallax tilt-shift drift — the photo glides gently as if seen through a cinema lens.',
+};
+
+// ── Samples ──
+const samples = [
+  {url:'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=900',label:'Mountains'},
+  {url:'https://images.unsplash.com/photo-1444084316824-dc26d6657664?w=900',label:'City Night'},
+  {url:'https://images.unsplash.com/photo-1518020382113-a7e8fc38eac9?w=900',label:'Dog'},
+  {url:'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=900',label:'Lake & Fog'},
+  {url:'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900',label:'Stars'},
+  {url:'https://images.unsplash.com/photo-1467803738586-46b7eb7b16a1?w=900',label:'Forest'},
+  {url:'https://images.unsplash.com/photo-1499346030926-9a72daac6c63?w=900',label:'Ocean Waves'},
+  {url:'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=900',label:'Desert'},
+];
+const grid = document.getElementById('sampleGrid');
+samples.forEach(s => {
+  const c = document.createElement('div');
+  c.className = 'sc';
+  c.innerHTML = `<img src="${s.url}" loading="lazy" crossorigin="anonymous" alt="${s.label}">
+    <div class="sc-overlay"><span class="sc-name">${s.label}</span></div>
+    <div class="sc-tick">✓</div>`;
+  c.onclick = () => {
+    document.querySelectorAll('.sc').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    revokeObjUrl();
+    currentSrc = s.url;
+    toast(`✓ "${s.label}" selected`);
+  };
+  grid.appendChild(c);
+});
+
+// ── Tabs ──
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) =>
+    b.classList.toggle('on', ['upload','url','samples'][i] === name));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('on'));
+  document.getElementById('tab-' + name).classList.add('on');
+}
+
+// ── Upload ──
+function handleFileInput(input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { toast('⚠ File too large (max 20 MB)'); return; }
+  if (!file.type.startsWith('image/')) { toast('⚠ Please select an image file'); return; }
+  revokeObjUrl();
+  currentObjectUrl = URL.createObjectURL(file);
+  currentSrc = currentObjectUrl;
+  document.getElementById('previewThumb').src = currentSrc;
+  document.getElementById('previewName').textContent = file.name;
+  document.getElementById('previewSize').textContent = (file.size / 1024 / 1024).toFixed(1) + ' MB';
+  document.getElementById('dropZone').style.display = 'none';
+  document.getElementById('previewStrip').classList.add('show');
+  toast('✓ Photo loaded — hit Animate!');
+}
+
+function changeFile() {
+  document.getElementById('dropZone').style.display = '';
+  document.getElementById('previewStrip').classList.remove('show');
+  document.getElementById('fileInput').value = '';
+  revokeObjUrl();
+  currentSrc = null;
+}
+
+function revokeObjUrl() {
+  if (currentObjectUrl) { URL.revokeObjectURL(currentObjectUrl); currentObjectUrl = null; }
+}
+
+// Drag & drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) { handleFileInput({ files: [file] }); }
+});
+
+// ── URL ──
+function fillDemo(url) { document.getElementById('urlInput').value = url; loadFromUrl(); }
+function loadFromUrl() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { toast('⚠ Paste an image URL'); return; }
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  img.onload = () => { revokeObjUrl(); currentSrc = url; toast('✓ Image ready — hit Animate!'); };
+  img.onerror = () => toast('✗ Cannot load this URL — try another');
+  img.src = url;
+}
+
+// ── Style ──
+function selStyle(el) {
+  document.querySelectorAll('.st').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+  selectedStyle = el.dataset.style;
+  styleIdx = styleKeys.indexOf(selectedStyle);
+  const af = document.getElementById('animFrame');
+  if (af.querySelector('img')) af.className = `frame fx-${selectedStyle}`;
+}
+
+// ── Generate ──
+async function generate() {
+  if (!currentSrc) { toast('⚠ Load a photo first!'); return; }
+  const btn = document.getElementById('goBtn');
+  btn.disabled = true; btn.classList.add('busy');
+
+  document.getElementById('resultPanel').classList.add('show');
+
+  // Original
+  document.getElementById('origFrame').innerHTML =
+    `<img src="${currentSrc}" crossorigin="anonymous" alt="Original">`;
+
+  // Animated
+  const af = document.getElementById('animFrame');
+  af.innerHTML = `<div class="scan-bar"></div><img src="${currentSrc}" crossorigin="anonymous" alt="Animated">`;
+  af.className = `frame fx-${selectedStyle} scanning`;
+
+  // AI caption
+  const prompt = document.getElementById('promptInput').value.trim();
+  try {
+    const txt = await getAICaption(selectedStyle, prompt);
+    document.getElementById('aiTxt').innerHTML = `<strong>✦ AI</strong> — ${txt}`;
+  } catch {
+    document.getElementById('aiTxt').innerHTML = `<strong>✦ ${selectedStyle}</strong> — ${styleDescs[selectedStyle]}`;
+  }
+
+  setTimeout(() => {
+    af.classList.remove('scanning');
+    btn.disabled = false; btn.classList.remove('busy');
+    toast('✦ Animation applied!');
+    document.getElementById('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 2000);
+}
+
+async function getAICaption(style, prompt) {
+  const msg = prompt
+    ? `A user animated a photo with the "${style}" style. They described: "${prompt}". In 1-2 vivid, poetic sentences, describe what the animated photo looks and feels like.`
+    : `In one vivid evocative sentence, describe what a photo looks like with the "${style}" animation applied.`;
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514', max_tokens: 1000,
+      messages: [{ role: 'user', content: msg }]
+    })
+  });
+  const d = await res.json();
+  return d.content?.[0]?.text || styleDescs[style];
+}
+
+// ── Controls ──
+function cycleStyle() {
+  styleIdx = (styleIdx + 1) % styleKeys.length;
+  selectedStyle = styleKeys[styleIdx];
+  document.querySelectorAll('.st').forEach(t =>
+    t.classList.toggle('on', t.dataset.style === selectedStyle));
+  const af = document.getElementById('animFrame');
+  if (af.querySelector('img')) { af.className = `frame fx-${selectedStyle}`; toast(`Style → ${selectedStyle}`); }
+}
+
+function downloadPhoto() {
+  if (!currentSrc) return;
+  const a = document.createElement('a');
+  a.href = currentSrc; a.download = `pixeldream-${selectedStyle}.jpg`; a.click();
+  toast('↓ Saving photo…');
+}
+
+async function sharePhoto() {
+  if (!currentSrc) return;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'PixelDream Animation', text: `Animated with ${selectedStyle} effect`, url: window.location.href });
+    } catch {}
+  } else {
+    navigator.clipboard.writeText(window.location.href).then(() => toast('✓ Link copied!'));
+  }
+}
+
+function scrollToApp() {
+  document.getElementById('appSection').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── Toast ──
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
